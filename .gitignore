@@ -1,0 +1,15 @@
+# runtime artefacts: never commit (they contain your paper trades)
+data/
+models/
+state/
+reports/
+logs/
+site/
+public/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.staticrypt.json
+*.enc
+node_modules/

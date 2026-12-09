@@ -1,0 +1,119 @@
+# ---------------------------------------------------------------
+# trading_bot configuration. Times are Asia/Kolkata, "HH:MM" strings.
+# A bar is identified by its START time: the 10:00 bar covers 10:00-10:15.
+# A "decision time" is the moment a bar closes / the next one opens
+# (e.g. 10:15). Orders are placed at decision time and fill ~at that
+# bar's open.
+# ---------------------------------------------------------------
+mode: paper              # paper | live   (live also needs live.enabled: true + CLI flag)
+timezone: Asia/Kolkata
+
+paths:
+  data_dir: data
+  models_dir: models
+  logs_dir: logs
+  state_dir: state
+  reports_dir: reports
+universe_file: universe.csv   # verify constituents yourself; indices get reconstituted
+
+data:
+  source: yfinance        # yfinance | kite. yfinance: ~60 days of 15m bars, unofficial, maybe delayed. kite: needs the paid historical-data add-on
+  period: 59d             # Yahoo rejects '60d' at the boundary
+  max_bar_range_pct: 0.10 # bars with high-low above 10% of price are treated as bad ticks and dropped
+  retention_days: 200     # local store keeps this many calendar days
+  fetch_workers: 4
+  interval_minutes: 15
+  fetch_sleep_sec: 0.5
+  min_history_days: 25    # selector/trader features need this much history
+
+session:
+  open: "09:15"
+  last_bar: "15:15"       # label of the last 15m bar of the day
+  square_off: "15:15"     # all positions closed at this decision time (fill ~ 15:15 open)
+  last_entry: "14:45"     # no new entries after this decision time
+  holidays: []            # NSE trading holidays you maintain, e.g. ["2026-12-25"]; the bot sits out these days
+
+selector:                 # MODEL 1: which stocks to trade (refreshed hourly)
+  method: rule            # rule (z-score ranking) | ml (gradient-boosting regressor)
+  run_times: ["10:15", "11:15", "12:15", "13:15", "14:15"]
+  top_n: 5
+  max_per_sector: 2
+  min_price: 100
+  min_avg_turnover_cr: 100   # average daily traded value, Rs crore
+  hist_days: 20
+  switch_margin: 0.5         # incumbents get +0.5 z-score so the list does not flip every hour
+  forward_bars: 4            # ML target horizon (bars)
+  weights:
+    rel_volume: 1.0
+    range_ratio: 1.0
+    abs_rs: 0.75
+    breakout: 0.5
+    gap_norm: 0.25
+    vwap_dist_abs: 0.5
+    sector_mom_abs: 0.25
+  ml:
+    train_days: 40
+    test_days: 5
+
+trader:                   # MODEL 2: direction model on 15m bars
+  horizon_bars: 4         # label horizon AND max holding time (bars)
+  long_threshold: 0.56    # go long if P(up) >= this
+  short_threshold: 0.44   # go short if P(up) <= this
+  allow_short: true       # intraday (MIS) shorting is allowed on NSE cash equities
+  edge_cost_multiple: 2.0 # require expected edge >= multiple * round-trip cost
+  exit_on_reverse: false   # tested on synthetic data: reversal exits added churn, not profit
+  model:
+    backend: auto         # auto = lightgbm if installed else scikit-learn HistGradientBoosting
+    valid_frac: 0.2       # last 20% of training days used for early stopping
+    seed: 42
+    params:
+      n_estimators: 300
+      learning_rate: 0.03
+      num_leaves: 15
+      max_depth: 4
+      min_child_samples: 100
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_lambda: 5.0
+  walk_forward:
+    train_days: 40
+    test_days: 5
+    embargo_days: 0       # labels never cross a day boundary, so 0 is leak-free
+    expanding: false
+
+risk:
+  capital: 100000         # Rs; fixed (no compounding) in both backtest and live
+  risk_per_trade_pct: 0.005
+  max_position_pct: 0.20  # max notional per position as fraction of capital (5 x 20% = 100% = leverage_max)
+  max_open_positions: 5
+  max_daily_loss_pct: 0.02   # kill switch: flatten + stop trading for the day
+  leverage_max: 1.0       # total gross notional <= capital * leverage_max
+  stop_atr_mult: 1.5
+  target_atr_mult: 2.5
+  min_stop_pct: 0.002
+  max_consecutive_rejects: 3     # then new entries halt for the day (expired token, no margin, ...)
+  max_trades_per_symbol_day: 2   # no revenge trading
+  cooldown_bars_after_stop: 4    # bars to wait before re-entering a symbol that just stopped out
+
+costs:                    # NSE equity intraday; VERIFY against your broker's charge sheet
+  brokerage_pct: 0.0003
+  brokerage_cap: 20.0
+  stt_sell_pct: 0.00025
+  exchange_txn_pct: 0.0000297
+  sebi_pct: 0.000001
+  stamp_buy_pct: 0.00003
+  gst_pct: 0.18
+  slippage_bps: 2.0
+  stop_slippage_mult: 2.0
+
+live:
+  enabled: false          # must be true AND --live-confirm passed on the CLI
+  broker: kite
+  market_protection: -1   # required non-zero for MARKET / SL-M orders on Kite (-1 = exchange/broker auto)
+  poll_seconds: 10
+  data_wait_seconds: 90
+  algo_id: ""            # Algo ID issued by your broker for this strategy (SEBI retail-algo rules); sent with every order when set
+  max_order_value: 50000  # hard cap per order, Rs
+  max_orders_per_day: 60
+  stale_model_days: 10
+  api_retries: 3          # retries for READ calls only; order placement is never blindly retried
