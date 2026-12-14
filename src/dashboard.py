@@ -242,7 +242,31 @@ pre{font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow
 summary{cursor:pointer;padding:6px 0}
 footer{margin-top:36px;color:var(--mute);font-size:12.5px}
 """
+def _today_vs_all(trades: pd.DataFrame, capital: float, today) -> str:
+    """Table comparing today's closed trades with all closed trades."""
+    def column(t):
+        t = t.astype({c: float for c in ("qty", "entry", "exit", "gross", "fees", "net")})
+        n, net = len(t), t["net"]
+        wins, losses = net[net > 0], net[net < 0]
+        value = (t["qty"] * (t["entry"] + t["exit"])).sum()  # approx. buy + sell value
+        total = net.sum()
+        return [
+            str(n), str(len(wins)), str(len(losses)), str(n - len(wins) - len(losses)),
+            _pct(len(wins) / n if n else None),
+            _inr(t["gross"].sum(), True), _inr(t["fees"].sum()), _inr(total, True),
+            f"{total / value * 100:.2f}%" if value else "–",
+            f"{total / capital * 100:.2f}%",
+            _inr(wins.mean()), _inr(losses.mean()),
+            _inr(net.max(), True), _inr(net.min(), True),
+        ]
 
+    names = ["Trades taken", "In profit", "In loss", "Break-even", "Win rate",
+             "Profit/loss before fees", "Fees", "Net profit/loss", "Net margin on traded value",
+             "Return on capital", "Average winner", "Average loser", "Best trade", "Worst trade"]
+    rows = "".join(f'<tr><td>{k}</td><td class="n">{a}</td><td class="n">{b}</td></tr>'
+                   for k, a, b in zip(names, column(trades[trades["day"] == today]), column(trades)))
+    return (f'<h2>Summary</h2><div class="scroll"><table><tr><th></th><th class="n">Today ({today:%d %b})</th>'
+            f'<th class="n">Since start</th></tr>{rows}</table></div>')
 
 def render_html(trades: pd.DataFrame, st: dict, health: dict, still_open: int = 0, title: str = "Paper trading ledger", now: datetime | None = None,
                 log_tail: str | None = None) -> str:
@@ -259,6 +283,7 @@ def render_html(trades: pd.DataFrame, st: dict, health: dict, still_open: int = 
                      f'<p class="sub">net after fees · {st["n"]} trades over {st["days"]} trading days · simulated money, start {_inr(cap)}</p>')
         labels = ["start"] + [d.strftime("%d %b") for d in st["daily"]["day"]]
         parts.append(_line_chart(st["equity"], labels, cap))
+    parts.append(_today_vs_all(trades, cap, now.date()))      
     # health banner
     cyc, ci = health.get("cycles", {}), health.get("ci", {})
     tot = sum(cyc.values())
