@@ -79,7 +79,7 @@ Universe in `universe.csv` is a static list of liquid large caps: **verify const
 `python main.py dashboard --out site/index.html` builds a one-file results page from the paper journal (`reports/paper/`).
 `run --exit-after-close` ends the process after the last decision (for scheduled hosts). See `DEPLOY_GITHUB.md` for the GitHub Actions setup with a password-encrypted page.
 
-##Disclaimer
+## Disclaimer
 This software is for educational purposes only. Do not risk money which you are afraid to lose. USE THE SOFTWARE AT YOUR OWN RISK. THE AUTHORS AND ALL AFFILIATES ASSUME NO RESPONSIBILITY FOR YOUR TRADING RESULTS.
 
 Always start by running a trading bot in Dry-Run and do not engage money before you understand how it works and what profit/loss you should expect.
