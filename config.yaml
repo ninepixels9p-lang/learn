@@ -57,10 +57,10 @@ selector:                 # MODEL 1: which stocks to trade (refreshed hourly)
 
 trader:                   # MODEL 2: direction model on 15m bars
   horizon_bars: 4         # label horizon AND max holding time (bars)
-  long_threshold: 0.56    # go long if P(up) >= this
-  short_threshold: 0.44   # go short if P(up) <= this
+  long_threshold: 0.52    # go long if P(up) >= this
+  short_threshold: 0.48   # go short if P(up) <= this
   allow_short: true       # intraday (MIS) shorting is allowed on NSE cash equities
-  edge_cost_multiple: 2.0 # require expected edge >= multiple * round-trip cost
+  edge_cost_multiple: 1.2 # require expected edge >= multiple * round-trip cost
   exit_on_reverse: false   # tested on synthetic data: reversal exits added churn, not profit
   model:
     backend: auto         # auto = lightgbm if installed else scikit-learn HistGradientBoosting
