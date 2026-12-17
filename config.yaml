@@ -57,10 +57,10 @@ selector:                 # MODEL 1: which stocks to trade (refreshed hourly)
 
 trader:                   # MODEL 2: direction model on 15m bars
   horizon_bars: 4         # label horizon AND max holding time (bars)
-  long_threshold: 0.52    # go long if P(up) >= this
-  short_threshold: 0.48   # go short if P(up) <= this
+  long_threshold: 0.51    # go long if P(up) >= this
+  short_threshold: 0.49   # go short if P(up) <= this
   allow_short: true       # intraday (MIS) shorting is allowed on NSE cash equities
-  edge_cost_multiple: 1.2 # require expected edge >= multiple * round-trip cost
+  edge_cost_multiple: 0.0 # require expected edge >= multiple * round-trip cost
   exit_on_reverse: false   # tested on synthetic data: reversal exits added churn, not profit
   model:
     backend: auto         # auto = lightgbm if installed else scikit-learn HistGradientBoosting
@@ -92,8 +92,8 @@ risk:
   target_atr_mult: 2.5
   min_stop_pct: 0.002
   max_consecutive_rejects: 3     # then new entries halt for the day (expired token, no margin, ...)
-  max_trades_per_symbol_day: 2   # no revenge trading
-  cooldown_bars_after_stop: 4    # bars to wait before re-entering a symbol that just stopped out
+  max_trades_per_symbol_day: 4   # no revenge trading
+  cooldown_bars_after_stop: 1    # bars to wait before re-entering a symbol that just stopped out
 
 costs:                    # NSE equity intraday; VERIFY against your broker's charge sheet
   brokerage_pct: 0.0003
