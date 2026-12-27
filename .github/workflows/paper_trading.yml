@@ -78,7 +78,10 @@ jobs:
           else
             echo "model is fresh"
           fi
-
+      - name: Model diagnostics
+        continue-on-error: true
+        run: python diagnose.py
+        
       - name: Run paper session
         id: bot
         run: |
