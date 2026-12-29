@@ -30,13 +30,13 @@ session:
   open: "09:15"
   last_bar: "15:15"       # label of the last 15m bar of the day
   square_off: "15:15"     # all positions closed at this decision time (fill ~ 15:15 open)
-  last_entry: "14:45"     # no new entries after this decision time
+  last_entry: "14:15"     # no new entries after this decision time
   holidays: []            # NSE trading holidays you maintain, e.g. ["2026-12-25"]; the bot sits out these days
 
 selector:                 # MODEL 1: which stocks to trade (refreshed hourly)
   method: rule            # rule (z-score ranking) | ml (gradient-boosting regressor)
   run_times: ["10:15", "11:15", "12:15", "13:15", "14:15"]
-  top_n: 5
+  top_n: 3
   max_per_sector: 2
   min_price: 100
   min_avg_turnover_cr: 100   # average daily traded value, Rs crore
@@ -57,8 +57,8 @@ selector:                 # MODEL 1: which stocks to trade (refreshed hourly)
 
 trader:                   # MODEL 2: direction model on 15m bars
   horizon_bars: 4         # label horizon AND max holding time (bars)
-  long_threshold: 0.501    # go long if P(up) >= this
-  short_threshold: 0.499   # go short if P(up) <= this
+  long_threshold: 0.508    # go long if P(up) >= this
+  short_threshold: 0.492   # go short if P(up) <= this
   allow_short: true       # intraday (MIS) shorting is allowed on NSE cash equities
   edge_cost_multiple: 0.0 # require expected edge >= multiple * round-trip cost
   exit_on_reverse: false   # tested on synthetic data: reversal exits added churn, not profit
@@ -90,10 +90,10 @@ risk:
   leverage_max: 1.0       # total gross notional <= capital * leverage_max
   stop_atr_mult: 1.5
   target_atr_mult: 2.5
-  min_stop_pct: 0.002
+  min_stop_pct: 0.004
   max_consecutive_rejects: 3     # then new entries halt for the day (expired token, no margin, ...)
-  max_trades_per_symbol_day: 4   # no revenge trading
-  cooldown_bars_after_stop: 1    # bars to wait before re-entering a symbol that just stopped out
+  max_trades_per_symbol_day: 2   # no revenge trading
+  cooldown_bars_after_stop: 4    # bars to wait before re-entering a symbol that just stopped out
 
 costs:                    # NSE equity intraday; VERIFY against your broker's charge sheet
   brokerage_pct: 0.0003
